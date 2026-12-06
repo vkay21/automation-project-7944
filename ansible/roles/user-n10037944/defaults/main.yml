@@ -1,0 +1,21 @@
+---
+user_admin_group: cloudadmins
+# wheel does not exist on Ubuntu by default, so the role creates it
+user_extra_groups:
+  - cloudadmins
+  - wheel
+
+user_accounts:
+  - user100
+  - user200
+  - user300
+
+user_shell: /bin/bash
+user_ssh_key_type: rsa
+user_ssh_key_bits: 4096
+user_ssh_key_file: .ssh/id_rsa
+
+# Private key of this user is downloaded from the first Linux VM (VM1)
+user_key_download_user: user100
+user_key_download_host: "{{ groups['linux'][0] }}"
+user_key_download_dest: "{{ playbook_dir }}/keys/{{ user_key_download_user }}_id_rsa"

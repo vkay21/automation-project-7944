@@ -1,0 +1,18 @@
+---
+webserver_group: linux
+webserver_docroot: /var/www/html
+webserver_file_mode: "0444"
+# Folder on the automation server where vm1.html, vm2.html, vm3.html are created
+webserver_local_dir: "{{ playbook_dir }}/files"
+
+# vm1, vm2, vm3 ... based on the node's position in the inventory group
+webserver_vm_name: "vm{{ groups[webserver_group].index(inventory_hostname) + 1 }}"
+# FQDN written into the page; inventory host names are the VMs' public FQDNs
+webserver_fqdn: "{{ inventory_hostname }}"
+
+# Package and service names differ per distro (decision making below)
+webserver_pkg_map:
+  Debian: apache2
+  RedHat: httpd
+webserver_package: "{{ webserver_pkg_map[ansible_facts['os_family']] }}"
+webserver_service: "{{ webserver_pkg_map[ansible_facts['os_family']] }}"

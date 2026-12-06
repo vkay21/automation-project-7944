@@ -1,0 +1,6 @@
+# For manual runs only. Terraform writes inventory/hosts-linux1..3 itself.
+# Host names are the public FQDNs of the Linux VMs, in order VM1, VM2, VM3.
+[linux]
+voke7944-linux1.eastus2.cloudapp.azure.com
+voke7944-linux2.eastus2.cloudapp.azure.com
+voke7944-linux3.eastus2.cloudapp.azure.com

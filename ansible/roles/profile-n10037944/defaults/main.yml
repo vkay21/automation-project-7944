@@ -1,0 +1,8 @@
+---
+profile_file: /etc/profile
+profile_username: n10037944
+profile_timeout: 1500
+
+profile_lines:
+  - "#Test block added by Ansible......{{ profile_username }}"
+  - "export TMOUT={{ profile_timeout }}"

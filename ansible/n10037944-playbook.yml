@@ -1,0 +1,28 @@
+---
+# CCGC 5502 Automation Project - n10037944
+# Configures all Linux inventory nodes. Called automatically by Terraform
+# (terraform_data provisioner) after the VMs and data disks are created.
+- name: Configure Linux VMs (profile, users, data disks, web server)
+  hosts: linux
+  become: true
+  gather_facts: false
+
+  pre_tasks:
+    - name: Wait until the VM accepts SSH connections
+      ansible.builtin.wait_for_connection:
+        delay: 10
+        timeout: 600
+
+    - name: Gather facts once the VM is reachable
+      ansible.builtin.setup:
+
+    - name: Wait for cloud-init to finish (avoids apt/dpkg lock errors)
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+      failed_when: false
+
+  roles:
+    - profile-n10037944
+    - user-n10037944
+    - datadisk-n10037944
+    - webserver-n10037944

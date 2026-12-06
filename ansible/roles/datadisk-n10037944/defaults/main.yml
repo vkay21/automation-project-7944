@@ -1,0 +1,32 @@
+---
+# Where to look for the 10 GB data disk attached at LUN 0, in order.
+# - NVMe VMs (v6/v7 sizes, disk_controller_type = "NVMe") on Ubuntu 24.04:
+#   azure-vm-utils creates /dev/disk/azure/data/by-lun/<lun>
+# - SCSI VMs: walinuxagent creates /dev/disk/azure/scsi1/lun<lun>
+datadisk_lun: 0
+datadisk_device_candidates:
+  - "/dev/disk/azure/data/by-lun/{{ datadisk_lun }}"
+  - "/dev/disk/azure/scsi1/lun{{ datadisk_lun }}"
+datadisk_wait_retries: 30
+datadisk_wait_delay: 10
+
+datadisk_label: gpt
+
+datadisk_packages:
+  - parted
+  - xfsprogs
+  - e2fsprogs
+
+datadisk_partitions:
+  - number: 1
+    start: 1MiB
+    end: 4GiB
+    fstype: xfs
+    mount_point: /xfs
+  - number: 2
+    start: 4GiB
+    end: 9GiB
+    fstype: ext4
+    mount_point: /ext4
+
+datadisk_mount_opts: defaults,nofail

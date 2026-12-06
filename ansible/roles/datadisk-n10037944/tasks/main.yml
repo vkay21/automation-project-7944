@@ -1,0 +1,69 @@
+---
+- name: Install disk tools
+  when: datadisk_packages | length > 0
+  ansible.builtin.package:
+    name: "{{ datadisk_packages }}"
+    state: present
+
+- name: Find the data disk and resolve its real device (e.g. /dev/nvme0n2 or /dev/sdc)
+  ansible.builtin.shell: |
+    for p in {{ datadisk_device_candidates | join(' ') }}; do
+      if [ -e "$p" ]; then readlink -f "$p"; exit 0; fi
+    done
+    exit 1
+  register: datadisk_lookup
+  until: datadisk_lookup.rc == 0
+  retries: "{{ datadisk_wait_retries }}"
+  delay: "{{ datadisk_wait_delay }}"
+  changed_when: false
+
+- name: Set data disk device and partition prefix
+  ansible.builtin.set_fact:
+    datadisk_device: "{{ datadisk_lookup.stdout }}"
+    # NVMe partitions are <disk>p1, SCSI partitions are <disk>1
+    datadisk_part_prefix: "{{ datadisk_lookup.stdout ~ ('p' if datadisk_lookup.stdout[-1] is match('[0-9]') else '') }}"
+
+- name: Safety check - never touch the disk that holds the root filesystem
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['mounts'] | selectattr('mount', 'equalto', '/') | map(attribute='device') | select('match', datadisk_device) | list | length == 0
+    fail_msg: "{{ datadisk_device }} holds the root filesystem - refusing to partition it"
+
+- name: Create partitions
+  community.general.parted:
+    device: "{{ datadisk_device }}"
+    label: "{{ datadisk_label }}"
+    number: "{{ item.number }}"
+    part_start: "{{ item.start }}"
+    part_end: "{{ item.end }}"
+    state: present
+  loop: "{{ datadisk_partitions }}"
+
+- name: Wait for partition devices
+  ansible.builtin.wait_for:
+    path: "{{ datadisk_part_prefix }}{{ item.number }}"
+    timeout: 60
+  loop: "{{ datadisk_partitions }}"
+
+- name: Create filesystems
+  community.general.filesystem:
+    dev: "{{ datadisk_part_prefix }}{{ item.number }}"
+    fstype: "{{ item.fstype }}"
+  loop: "{{ datadisk_partitions }}"
+
+- name: Read filesystem UUIDs
+  ansible.builtin.command: blkid -s UUID -o value {{ datadisk_part_prefix }}{{ item.number }}
+  register: datadisk_uuids
+  changed_when: false
+  loop: "{{ datadisk_partitions }}"
+
+- name: Mount persistently (written to /etc/fstab by UUID)
+  ansible.posix.mount:
+    path: "{{ item.item.mount_point }}"
+    src: "UUID={{ item.stdout }}"
+    fstype: "{{ item.item.fstype }}"
+    opts: "{{ datadisk_mount_opts }}"
+    state: mounted
+  loop: "{{ datadisk_uuids.results }}"
+  loop_control:
+    label: "{{ item.item.mount_point }}"
