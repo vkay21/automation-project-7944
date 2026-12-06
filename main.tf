@@ -10,7 +10,7 @@ variable "location" {
 variable "admin_source_cidr" {
   description = "Public IPv4 of the automation machine (x.x.x.x/32), allowed for SSH, RDP and WinRM"
   type        = string
-  default     = "142.112.152.244/32"
+  default     = "76.69.25.172/32"
 }
 
 variable "linux_admin_username" {
